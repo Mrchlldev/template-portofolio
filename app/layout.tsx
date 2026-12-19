@@ -112,6 +112,10 @@ export default function RootLayout({
             <main id="main">{children}</main>
             <SiteFooter />
           </div>
+          <div
+            aria-hidden
+            className="grain pointer-events-none fixed inset-0 z-[5]"
+          />
         </ThemeProvider>
       </body>
     </html>

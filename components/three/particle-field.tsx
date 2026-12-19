@@ -263,12 +263,59 @@ function toPositions(points: THREE.Vector3[], count = COUNT) {
   return positions;
 }
 
+const vertexShader = /* glsl */ `
+  attribute float aSize;
+  attribute float aSeed;
+  attribute float aAlpha;
+
+  uniform float uTime;
+  uniform float uPixelRatio;
+
+  varying float vAlpha;
+
+  void main() {
+    vec3 pos = position;
+
+    // A quiet breathing motion so the cloud never feels frozen.
+    pos.x += sin(uTime * 0.45 + aSeed * 6.2831) * 0.025;
+    pos.y += cos(uTime * 0.38 + aSeed * 6.2831) * 0.025;
+    pos.z += sin(uTime * 0.31 + aSeed * 3.1415) * 0.02;
+
+    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+
+    gl_PointSize = aSize * uPixelRatio * (34.0 / max(0.001, -mvPosition.z));
+
+    // Fade particles that drift far from the camera.
+    vAlpha = aAlpha * smoothstep(18.0, 6.0, -mvPosition.z);
+  }
+`;
+
+const fragmentShader = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+
+  varying float vAlpha;
+
+  void main() {
+    float dist = length(gl_PointCoord - vec2(0.5));
+    float circle = smoothstep(0.5, 0.08, dist);
+
+    if (circle < 0.01) discard;
+
+    gl_FragColor = vec4(uColor, circle * vAlpha * uOpacity);
+  }
+`;
+
 /* -------------------------------- component ------------------------------- */
 
 /**
  * Persistent monochrome particle field behind every page.
- * The shape morphs smoothly when the route changes:
+ *
+ * The shape morphs with a per-particle stagger when the route changes:
  * planet (home), person (about), knot (skill), cube (project), orbit (contact).
+ * Scroll pushes the cloud back and the pointer tilts it, so the background is
+ * part of the page instead of a static image.
  */
 export function ParticleField() {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -298,7 +345,8 @@ export function ParticleField() {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
+    renderer.setPixelRatio(pixelRatio);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.display = "block";
     renderer.domElement.style.width = "100%";
@@ -309,27 +357,44 @@ export function ParticleField() {
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
     camera.position.set(0, 0, 9);
 
+    const sizes = new Float32Array(COUNT);
+    const seeds = new Float32Array(COUNT);
+    const alphas = new Float32Array(COUNT);
+    const delays = new Float32Array(COUNT);
+
+    for (let i = 0; i < COUNT; i += 1) {
+      sizes[i] = 0.55 + Math.pow(Math.random(), 2.2) * 1.9;
+      seeds[i] = Math.random();
+      alphas[i] = 0.35 + Math.random() * 0.65;
+      delays[i] = Math.random() * 0.32;
+    }
+
     const positions = shapes[shapeRef.current].slice();
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute(
-      "position",
-      new THREE.BufferAttribute(positions, 3),
-    );
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+    geometry.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 1));
+    geometry.setAttribute("aAlpha", new THREE.BufferAttribute(alphas, 1));
 
     const isDark = () => document.documentElement.classList.contains("dark");
 
-    const material = new THREE.PointsMaterial({
-      color: isDark() ? 0xf2f2f2 : 0x111111,
-      size: 0.028,
-      sizeAttenuation: true,
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(isDark() ? 0xf2f2f2 : 0x111111) },
+        uOpacity: { value: isDark() ? 0.72 : 0.58 },
+        uTime: { value: 0 },
+        uPixelRatio: { value: pixelRatio },
+      },
+      vertexShader,
+      fragmentShader,
       transparent: true,
-      opacity: isDark() ? 0.55 : 0.42,
       depthWrite: false,
+      blending: THREE.NormalBlending,
     });
 
     const applyTheme = () => {
-      material.color.set(isDark() ? 0xf2f2f2 : 0x111111);
-      material.opacity = isDark() ? 0.55 : 0.42;
+      material.uniforms.uColor.value.set(isDark() ? 0xf2f2f2 : 0x111111);
+      material.uniforms.uOpacity.value = isDark() ? 0.72 : 0.58;
     };
 
     const themeObserver = new MutationObserver(applyTheme);
@@ -339,6 +404,8 @@ export function ParticleField() {
     });
 
     const points = new THREE.Points(geometry, material);
+    points.frustumCulled = false;
+
     const group = new THREE.Group();
     group.add(points);
     scene.add(group);
@@ -350,12 +417,24 @@ export function ParticleField() {
     };
     window.addEventListener("pointermove", onPointerMove, { passive: true });
 
+    let scrollTarget = 0;
+    let scrollValue = 0;
+    const onScroll = () => {
+      scrollTarget = Math.min(
+        1.2,
+        window.scrollY / Math.max(1, window.innerHeight),
+      );
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
     const resize = () => {
       const width = el.clientWidth || window.innerWidth;
       const height = el.clientHeight || window.innerHeight;
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
+      material.uniforms.uPixelRatio.value = renderer.getPixelRatio();
     };
 
     resize();
@@ -373,8 +452,14 @@ export function ParticleField() {
     const attribute = geometry.getAttribute("position") as THREE.BufferAttribute;
     const array = attribute.array as Float32Array;
 
+    let morphFrom = shapes[shapeRef.current].slice();
+    let morphTarget = shapes[shapeRef.current];
+    let activeShape = shapeRef.current;
+    let morph = 1;
+
     let frame = 0;
     let spin = 0;
+    let elapsed = 0;
     let last = performance.now();
 
     const render = () => {
@@ -383,24 +468,60 @@ export function ParticleField() {
       const now = performance.now();
       const delta = Math.min((now - last) / 1000, 0.05);
       last = now;
+      elapsed += delta;
 
-      const target = shapes[shapeRef.current];
-      const factor = reducedMotion
-        ? 1
-        : 1 - Math.pow(0.945, delta * 60);
+      if (activeShape !== shapeRef.current) {
+        morphFrom.set(array);
+        morphTarget = shapes[shapeRef.current];
+        activeShape = shapeRef.current;
+        morph = reducedMotion ? 1 : 0;
 
-      for (let i = 0; i < array.length; i += 1) {
-        array[i] += (target[i] - array[i]) * factor;
+        if (reducedMotion) {
+          array.set(morphTarget);
+          attribute.needsUpdate = true;
+        }
       }
-      attribute.needsUpdate = true;
+
+      if (morph < 1) {
+        morph = Math.min(1, morph + delta / 1.35);
+
+        for (let i = 0; i < COUNT; i += 1) {
+          const delay = delays[i];
+          const local = Math.min(
+            1,
+            Math.max(0, (morph - delay) / (1 - delay)),
+          );
+          const eased = local * local * (3 - 2 * local);
+          const index = i * 3;
+
+          array[index] =
+            morphFrom[index] + (morphTarget[index] - morphFrom[index]) * eased;
+          array[index + 1] =
+            morphFrom[index + 1] +
+            (morphTarget[index + 1] - morphFrom[index + 1]) * eased;
+          array[index + 2] =
+            morphFrom[index + 2] +
+            (morphTarget[index + 2] - morphFrom[index + 2]) * eased;
+        }
+
+        attribute.needsUpdate = true;
+      }
+
+      scrollValue += (scrollTarget - scrollValue) * 0.06;
 
       if (reducedMotion) {
         group.rotation.set(0, 0, 0);
+        group.position.set(0, 0, 0);
       } else {
-        spin += delta * 0.08;
-        group.rotation.y = spin + pointer.x * 0.28;
-        group.rotation.x += (pointer.y * 0.18 - group.rotation.x) * 0.05;
+        spin += delta * (activeShape === "person" ? 0.05 : 0.09);
+        group.rotation.y = spin + pointer.x * 0.3;
+        group.rotation.x +=
+          (pointer.y * 0.2 + scrollValue * 0.06 - group.rotation.x) * 0.05;
+        group.position.y = scrollValue * 1.1;
+        group.position.z = -scrollValue * 1.4;
       }
+
+      material.uniforms.uTime.value = elapsed;
 
       renderer.render(scene, camera);
     };
@@ -411,6 +532,7 @@ export function ParticleField() {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("scroll", onScroll);
       resizeObserver?.disconnect();
       themeObserver.disconnect();
 
