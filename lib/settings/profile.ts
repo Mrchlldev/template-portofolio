@@ -1,9 +1,7 @@
 /**
  * Who the portfolio belongs to.
  *
- * Everything here is safe to edit: the name, role, links and the portrait used
- * on the 3D ID card. Put your own photo in `public/` and point `photo` at it
- * (for example `/me.jpg`).
+ * Everything here is safe to edit: the name, role, links and availability.
  */
 export const profile = {
   name: "Marcellino Ferdian Abimanyu",
@@ -17,7 +15,4 @@ export const profile = {
   timezone: "GMT+7",
   email: "hello@marcellino.dev",
   availability: "Open for freelance & full-time",
-  /** Path inside `public/`. Replace with your own portrait. */
-  photo: "/avatar.svg",
-  photoAlt: "Portrait of Marcellino Ferdian Abimanyu",
 } as const;

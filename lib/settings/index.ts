@@ -12,7 +12,6 @@ export { skills } from "./skills";
 export { projects } from "./projects";
 export { contact } from "./contact";
 export { footer } from "./footer";
-export { idCard } from "./id-card";
 export { ui } from "./ui";
 
 export type { NavLink } from "./navigation";

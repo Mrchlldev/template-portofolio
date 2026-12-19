@@ -16,7 +16,6 @@ export const home = {
     description: `Full-stack engineer based in ${profile.location}. I turn ideas into fast, expressive products — from design systems and APIs to 3D interfaces that move.`,
     primaryCta: { label: "See my work", href: "/project" },
     secondaryCta: { label: "Get in touch", href: "/contact" },
-    cardHint: "Drag the card",
     scroll: "Scroll to explore",
   },
   marquee: [

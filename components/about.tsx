@@ -75,9 +75,9 @@ export function About() {
               <div className="pointer-events-none absolute -inset-6 rounded-[2rem] bg-primary/[0.05] blur-3xl" />
               <div className="relative min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
                 <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-                  <span className="h-2.5 w-2.5 rounded-full bg-red-400/70" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/70" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-foreground/25" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-foreground/15" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-foreground/10" />
                   <span className="ml-2 font-mono text-[11px] text-muted-foreground">
                     {about.code.filename}
                   </span>

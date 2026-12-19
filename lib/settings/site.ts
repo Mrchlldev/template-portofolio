@@ -33,7 +33,7 @@ export const site = {
   appleIcon: "/apple-icon.svg",
   manifest: "/manifest.webmanifest",
   themeColor: {
-    light: "#f5f3ec",
+    light: "#ffffff",
     dark: "#0a0a0b",
   },
 } as const;

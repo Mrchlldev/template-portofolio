@@ -6,7 +6,6 @@ export type Project = {
   blurb: string;
   tags: string[];
   href: string;
-  accent: string;
 };
 
 /** /project page: selected work. */
@@ -31,7 +30,6 @@ export const projects = {
         "A product configurator where shoppers rotate, recolor and inspect furniture in real time before they buy.",
       tags: ["Next.js", "Three.js", "TypeScript"],
       href: "#",
-      accent: "#c6f24e",
     },
     {
       id: "nusa",
@@ -42,7 +40,6 @@ export const projects = {
         "An explorable atlas of Indonesian heritage sites, pairing a hand-drawn map with rich editorial stories.",
       tags: ["Next.js", "D3.js", "Mapbox"],
       href: "#",
-      accent: "#7dd3fc",
     },
     {
       id: "kopi",
@@ -53,7 +50,6 @@ export const projects = {
         "Ordering experience for a local coffee chain: custom drink builder, live cart and a friendly checkout.",
       tags: ["React", "Tailwind", "Stripe"],
       href: "#",
-      accent: "#fbbf24",
     },
     {
       id: "lumen",
@@ -64,7 +60,6 @@ export const projects = {
         "An accessible component library with motion presets, theme tokens and docs that people actually read.",
       tags: ["TypeScript", "Radix UI", "Tailwind"],
       href: "#",
-      accent: "#c084fc",
     },
   ] as Project[],
 };

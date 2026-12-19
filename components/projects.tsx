@@ -20,7 +20,8 @@ export function Projects() {
                   <div
                     className="relative aspect-[16/10] overflow-hidden border-b border-border"
                     style={{
-                      background: `radial-gradient(120% 130% at 82% 0%, ${project.accent}2e, transparent 62%), hsl(var(--card))`,
+                      background:
+                        "radial-gradient(120% 130% at 82% 0%, hsl(var(--foreground) / 0.07), transparent 62%)",
                     }}
                   >
                     <div className="absolute inset-0 bg-grid opacity-40" />
@@ -31,10 +32,7 @@ export function Projects() {
                       {project.year}
                     </span>
 
-                    <span
-                      className="absolute bottom-3 left-5 font-display text-6xl font-semibold opacity-20 transition-opacity duration-300 group-hover:opacity-40 sm:text-7xl"
-                      style={{ color: project.accent }}
-                    >
+                    <span className="absolute bottom-3 left-5 font-display text-6xl font-semibold text-foreground/10 transition-colors duration-300 group-hover:text-foreground/25 sm:text-7xl">
                       0{index + 1}
                     </span>
 
