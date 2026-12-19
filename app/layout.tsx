@@ -1,33 +1,89 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 
-import { profile } from "@/lib/content";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteNav } from "@/components/site-nav";
+import { ThemeProvider } from "@/components/theme/theme-provider";
+import { profile } from "@/lib/settings/profile";
+import { site } from "@/lib/settings/site";
+import { ui } from "@/lib/settings/ui";
+import { themeScript } from "@/lib/theme";
 
 import "./globals.css";
 
+const title = `${profile.name} — ${profile.role}`;
+
 export const metadata: Metadata = {
-  title: `${profile.name} — ${profile.role}`,
-  description: profile.tagline,
-  keywords: [
-    "Marcellino Ferdian Abimanyu",
-    "portfolio",
-    "full-stack engineer",
-    "Next.js",
-    "Three.js",
-    "Jakarta",
-  ],
-  authors: [{ name: profile.name }],
-  openGraph: {
-    title: `${profile.name} — ${profile.role}`,
-    description: profile.tagline,
-    type: "website",
+  metadataBase: new URL(site.url),
+  title: {
+    default: title,
+    template: `%s · ${profile.shortName}`,
   },
+  description: site.description,
+  applicationName: site.name,
+  authors: [{ name: site.author, url: site.url }],
+  creator: site.author,
+  publisher: site.author,
+  category: "technology",
+  keywords: [...site.keywords],
+  alternates: { canonical: "/" },
+  manifest: site.manifest,
+  icons: {
+    icon: site.icon,
+    shortcut: site.icon,
+    apple: site.appleIcon,
+  },
+  openGraph: {
+    type: "website",
+    locale: site.locale,
+    url: site.url,
+    siteName: site.name,
+    title,
+    description: site.description,
+    images: [
+      {
+        url: site.ogImage,
+        width: 1200,
+        height: 630,
+        alt: title,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description: site.description,
+    images: [site.ogImage],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  formatDetection: { email: false, address: false, telephone: false },
+  referrer: "origin-when-cross-origin",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  colorScheme: "dark light",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: site.themeColor.light },
+    { media: "(prefers-color-scheme: dark)", color: site.themeColor.dark },
+  ],
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang={site.language} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -39,8 +95,21 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <ThemeProvider>
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:border focus:border-border focus:bg-card focus:px-5 focus:py-3 focus:text-sm"
+          >
+            {ui.skipToContent}
+          </a>
+          <SiteNav />
+          <main id="main">{children}</main>
+          <SiteFooter />
+        </ThemeProvider>
+      </body>
     </html>
   );
 }

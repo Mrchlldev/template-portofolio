@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 
-import { profile } from "@/lib/content";
+import { contact, profile } from "@/lib/settings";
 
 export function CopyEmail() {
   const [copied, setCopied] = useState(false);
@@ -12,7 +12,10 @@ export function CopyEmail() {
     try {
       await navigator.clipboard.writeText(profile.email);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      window.setTimeout(
+        () => setCopied(false),
+        contact.email.copiedTimeoutMs,
+      );
     } catch {
       // Clipboard can be unavailable in insecure contexts; the mailto link still works.
     }
@@ -22,14 +25,14 @@ export function CopyEmail() {
     <div className="flex flex-wrap items-center gap-2">
       <a
         href={`mailto:${profile.email}`}
-        className="font-display text-xl tracking-tight underline decoration-border underline-offset-8 transition hover:decoration-primary sm:text-2xl"
+        className="link-underline font-display text-xl tracking-tight sm:text-2xl"
       >
         {profile.email}
       </a>
       <button
         type="button"
         onClick={copy}
-        aria-label="Copy email address"
+        aria-label={contact.email.copy}
         className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition hover:border-primary/40 hover:text-primary"
       >
         {copied ? (
@@ -42,7 +45,7 @@ export function CopyEmail() {
         aria-live="polite"
         className="w-full font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground/60"
       >
-        {copied ? "Copied to clipboard" : "Tap to copy"}
+        {copied ? contact.email.copied : contact.email.tap}
       </span>
     </div>
   );

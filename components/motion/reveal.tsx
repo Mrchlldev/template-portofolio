@@ -4,20 +4,34 @@ import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
+type RevealVariant =
+  | "fade-up"
+  | "blur-fade"
+  | "scale"
+  | "slide-left"
+  | "slide-right";
+
 type RevealProps = {
   children: React.ReactNode;
   className?: string;
+  variant?: RevealVariant;
   delay?: number;
-  as?: "div" | "section" | "li" | "article";
+  duration?: number;
 };
 
+/**
+ * AOS-style scroll reveal driven by IntersectionObserver.
+ * The animation itself lives in globals.css so it stays cheap and
+ * respects prefers-reduced-motion.
+ */
 export function Reveal({
   children,
   className,
+  variant = "fade-up",
   delay = 0,
-  as: Tag = "div",
+  duration = 0.8,
 }: RevealProps) {
-  const ref = useRef<HTMLElement | null>(null);
+  const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -46,13 +60,18 @@ export function Reveal({
   }, []);
 
   return (
-    <Tag
-      // @ts-expect-error - ref type depends on the rendered tag
+    <div
       ref={ref}
-      className={cn("reveal", visible && "is-visible", className)}
-      style={{ ["--reveal-delay" as string]: `${delay}ms` }}
+      data-reveal={variant}
+      className={cn(visible && "is-visible", className)}
+      style={
+        {
+          ["--reveal-delay" as string]: `${delay}ms`,
+          ["--reveal-duration" as string]: `${duration}s`,
+        } as React.CSSProperties
+      }
     >
       {children}
-    </Tag>
+    </div>
   );
 }

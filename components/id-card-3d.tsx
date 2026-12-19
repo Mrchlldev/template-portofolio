@@ -4,20 +4,28 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-import { profile } from "@/lib/content";
+import { idCard, profile } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
-const CARD_W = 3.5;
-const CARD_H = 2.2;
-const CARD_D = 0.14;
+/* --------------------------------- geometry -------------------------------- */
 
-const TEX_W = 1024;
+const CARD_W = 2.4;
+const CARD_H = 3.2; // 3:4 portrait
+const CARD_D = 0.12;
+
+const TEX_W = 900;
 const TEX_H = Math.round((TEX_W * CARD_H) / CARD_W);
+
+const PIVOT_Y = 4.2;
+const STRAP_LENGTH = 2.4;
 
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
 const DISPLAY = '"Space Grotesk", "Inter", sans-serif';
 
-/* ---------------------------------- helpers --------------------------------- */
+const LIME = "#c6f24e";
+const CREAM = "#f6f4ee";
+
+/* ---------------------------------- canvas --------------------------------- */
 
 function roundRect(
   ctx: CanvasRenderingContext2D,
@@ -51,257 +59,224 @@ function spacedText(
   }
 }
 
-/* ------------------------------- card artwork ------------------------------- */
+function wrapText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+) {
+  const words = text.split(" ");
+  const lines: string[] = [];
+  let line = "";
 
-function drawFront(ctx: CanvasRenderingContext2D) {
+  for (const word of words) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(candidate).width > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+
+  if (line) lines.push(line);
+  return lines;
+}
+
+function drawCoverImage(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+) {
+  const iw = image.naturalWidth || image.width;
+  const ih = image.naturalHeight || image.height;
+  if (!iw || !ih) return;
+
+  ctx.save();
+  roundRect(ctx, x, y, w, h, radius);
+  ctx.clip();
+
+  const scale = Math.max(w / iw, h / ih);
+  const dw = iw * scale;
+  const dh = ih * scale;
+  ctx.drawImage(image, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+
+  ctx.restore();
+}
+
+function drawBarcode(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  seed: string,
+) {
+  let hash = 7;
+  for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+
+  let cursor = x;
+  ctx.fillStyle = "rgba(255,255,255,0.72)";
+  while (cursor < x + w) {
+    hash = (hash * 1664525 + 1013904223) >>> 0;
+    const bar = 2 + (hash % 5);
+    const gap = 2 + ((hash >> 3) % 4);
+    if (cursor + bar > x + w) break;
+    ctx.fillRect(cursor, y, bar, h);
+    cursor += bar + gap;
+  }
+}
+
+/* ------------------------------- card artwork ------------------------------ */
+
+function drawFront(
+  ctx: CanvasRenderingContext2D,
+  photo: HTMLImageElement | null,
+) {
   const W = TEX_W;
   const H = TEX_H;
 
   ctx.clearRect(0, 0, W, H);
 
-  // Card base
   const base = ctx.createLinearGradient(0, 0, W, H);
-  base.addColorStop(0, "#15151a");
-  base.addColorStop(0.55, "#0b0b0e");
+  base.addColorStop(0, "#17171c");
+  base.addColorStop(0.55, "#0b0b0f");
   base.addColorStop(1, "#070709");
-  roundRect(ctx, 0, 0, W, H, 64);
+  roundRect(ctx, 0, 0, W, H, 56);
   ctx.fillStyle = base;
   ctx.fill();
 
+  const glow = ctx.createRadialGradient(W * 0.82, 0, 0, W * 0.82, 0, W);
+  glow.addColorStop(0, "rgba(198,242,78,0.16)");
+  glow.addColorStop(1, "rgba(198,242,78,0)");
   ctx.save();
-  roundRect(ctx, 0, 0, W, H, 64);
+  roundRect(ctx, 0, 0, W, H, 56);
+  ctx.clip();
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  roundRect(ctx, 14, 14, W - 28, H - 28, 44);
+  ctx.strokeStyle = "rgba(255,255,255,0.10)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Lanyard slot.
+  roundRect(ctx, W / 2 - 95, 24, 190, 26, 13);
+  ctx.fillStyle = "rgba(0,0,0,0.6)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.14)";
+  ctx.stroke();
+
+  // Header.
+  ctx.textBaseline = "alphabetic";
+  ctx.font = `500 24px ${MONO}`;
+  ctx.fillStyle = "rgba(255,255,255,0.55)";
+  spacedText(ctx, idCard.front.eyebrow, 56, 108, 3);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "rgba(255,255,255,0.4)";
+  ctx.fillText(idCard.front.year, W - 56, 108);
+  ctx.textAlign = "left";
+
+  // Portrait.
+  const px = 56;
+  const py = 150;
+  const pw = W - 112;
+  const ph = 560;
+
+  ctx.save();
+  roundRect(ctx, px, py, pw, ph, 32);
   ctx.clip();
 
-  // Soft colour washes
-  const lime = ctx.createRadialGradient(
-    W * 0.84,
-    H * 0.1,
-    0,
-    W * 0.84,
-    H * 0.1,
-    W * 0.55,
-  );
-  lime.addColorStop(0, "rgba(198, 242, 78, 0.20)");
-  lime.addColorStop(1, "rgba(198, 242, 78, 0)");
-  ctx.fillStyle = lime;
-  ctx.fillRect(0, 0, W, H);
+  if (photo) {
+    drawCoverImage(ctx, photo, px, py, pw, ph, 32);
+  } else {
+    const placeholder = ctx.createLinearGradient(px, py, px + pw, py + ph);
+    placeholder.addColorStop(0, "#1d1d24");
+    placeholder.addColorStop(1, "#111116");
+    ctx.fillStyle = placeholder;
+    ctx.fillRect(px, py, pw, ph);
 
-  const violet = ctx.createRadialGradient(
-    W * 0.1,
-    H * 1.02,
-    0,
-    W * 0.1,
-    H * 1.02,
-    W * 0.6,
-  );
-  violet.addColorStop(0, "rgba(139, 92, 246, 0.22)");
-  violet.addColorStop(1, "rgba(139, 92, 246, 0)");
-  ctx.fillStyle = violet;
-  ctx.fillRect(0, 0, W, H);
-
-  // Faint grid
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.028)";
-  ctx.lineWidth = 1;
-  for (let x = 0; x <= W; x += 36) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, H);
-    ctx.stroke();
-  }
-  for (let y = 0; y <= H; y += 36) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(W, y);
-    ctx.stroke();
+    ctx.font = `600 150px ${DISPLAY}`;
+    ctx.fillStyle = "rgba(198,242,78,0.22)";
+    ctx.textAlign = "center";
+    ctx.fillText(profile.initials, px + pw / 2, py + ph / 2 + 50);
+    ctx.textAlign = "left";
   }
 
-  // Header
-  ctx.fillStyle = "#c6f24e";
-  roundRect(ctx, 56, 50, 14, 14, 4);
-  ctx.fill();
+  const fade = ctx.createLinearGradient(0, py + ph * 0.55, 0, py + ph);
+  fade.addColorStop(0, "rgba(7,7,9,0)");
+  fade.addColorStop(1, "rgba(7,7,9,0.88)");
+  ctx.fillStyle = fade;
+  ctx.fillRect(px, py, pw, ph);
 
-  ctx.textAlign = "left";
-  ctx.textBaseline = "alphabetic";
-  ctx.font = `500 17px ${MONO}`;
-  ctx.fillStyle = "rgba(245, 243, 238, 0.85)";
-  spacedText(ctx, "MARCELLINO / ID", 86, 64, 2.5);
-
-  ctx.textAlign = "right";
-  ctx.fillStyle = "rgba(245, 243, 238, 0.42)";
-  ctx.font = `400 16px ${MONO}`;
-  spacedText(ctx, "2025 · JKT", W - 56, 64, 2);
-
-  // Avatar
-  const cx = 152;
-  const cy = 248;
-  const r = 74;
-
-  const ringGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-  ringGrad.addColorStop(0, "#c6f24e");
-  ringGrad.addColorStop(0.5, "#7dd3fc");
-  ringGrad.addColorStop(1, "#c084fc");
-
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = ringGrad;
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(cx, cy, r - 5, 0, Math.PI * 2);
-  ctx.fillStyle = "#0b0b0f";
-  ctx.fill();
-
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#f5f3ee";
-  ctx.font = `600 52px ${DISPLAY}`;
-  ctx.fillText(profile.initials, cx, cy + 2);
-
-  ctx.setLineDash([3, 7]);
-  ctx.strokeStyle = "rgba(245, 243, 238, 0.25)";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r + 13, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Name
-  const nx = 278;
-
-  ctx.textAlign = "left";
-  ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#f5f3ee";
-  ctx.font = `600 46px ${DISPLAY}`;
-  ctx.fillText(profile.firstName, nx, 212);
-  ctx.fillText(profile.lastName, nx, 264);
-
-  ctx.fillStyle = "#c6f24e";
-  ctx.font = `500 18px ${MONO}`;
-  spacedText(ctx, profile.role.toUpperCase(), nx, 308, 3.5);
-
-  // Holo monogram
-  const hx = W - 122;
-  const hy = 246;
-  const hr = 58;
-  const holo = ctx.createLinearGradient(hx - hr, hy - hr, hx + hr, hy + hr);
-  holo.addColorStop(0, "#c6f24e");
-  holo.addColorStop(0.45, "#7dd3fc");
-  holo.addColorStop(1, "#c084fc");
-
-  ctx.save();
-  ctx.globalAlpha = 0.12;
-  ctx.beginPath();
-  ctx.arc(hx, hy, hr, 0, Math.PI * 2);
-  ctx.fillStyle = holo;
-  ctx.fill();
+  ctx.font = `500 20px ${MONO}`;
+  ctx.fillStyle = "rgba(255,255,255,0.65)";
+  spacedText(ctx, idCard.front.holderLabel, px + 28, py + ph - 28, 3);
   ctx.restore();
 
-  ctx.beginPath();
-  ctx.arc(hx, hy, hr, 0, Math.PI * 2);
-  ctx.strokeStyle = holo;
+  roundRect(ctx, px, py, pw, ph, 32);
+  ctx.strokeStyle = "rgba(255,255,255,0.14)";
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.beginPath();
-  ctx.arc(hx, hy, hr - 11, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#f5f3ee";
-  ctx.font = `600 30px ${DISPLAY}`;
-  ctx.fillText("MF.", hx, hy - 4);
-  ctx.fillStyle = "rgba(245, 243, 238, 0.45)";
-  ctx.font = `400 10px ${MONO}`;
-  spacedText(ctx, "EST. 2025", hx - 30, hy + 28, 1.5);
-
-  // Divider
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(56, 386);
-  ctx.lineTo(W - 56, 386);
-  ctx.stroke();
-
-  // Chip
-  const chipX = 56;
-  const chipY = 438;
-  const chipW = 86;
-  const chipH = 60;
-
-  const chipGrad = ctx.createLinearGradient(
-    chipX,
-    chipY,
-    chipX + chipW,
-    chipY + chipH,
-  );
-  chipGrad.addColorStop(0, "#e7e2d3");
-  chipGrad.addColorStop(0.45, "#a9a390");
-  chipGrad.addColorStop(1, "#efeadd");
-  roundRect(ctx, chipX, chipY, chipW, chipH, 10);
-  ctx.fillStyle = chipGrad;
-  ctx.fill();
-
-  ctx.strokeStyle = "rgba(0, 0, 0, 0.30)";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(chipX, chipY + chipH / 2);
-  ctx.lineTo(chipX + chipW, chipY + chipH / 2);
-  ctx.moveTo(chipX + chipW / 2, chipY);
-  ctx.lineTo(chipX + chipW / 2, chipY + chipH);
-  ctx.stroke();
-
-  roundRect(ctx, chipX + 22, chipY + 16, chipW - 44, chipH - 32, 4);
-  ctx.stroke();
-
-  // Location block
-  ctx.textAlign = "left";
-  ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "rgba(245, 243, 238, 0.85)";
-  ctx.font = `500 17px ${MONO}`;
-  spacedText(ctx, "JAKARTA · INDONESIA", 168, 462, 1.8);
-
-  ctx.fillStyle = "rgba(198, 242, 78, 0.9)";
-  ctx.font = `500 13px ${MONO}`;
-  spacedText(ctx, "AVAILABLE FOR WORK", 168, 488, 2);
-
-  // Barcode
-  const bx = W - 300;
-  const by = 438;
-  const bw = 244;
-  const bh = 60;
-
-  ctx.fillStyle = "rgba(245, 243, 238, 0.72)";
-  let barX = bx;
-  let i = 0;
-  while (barX < bx + bw) {
-    const barW = ((i * 7) % 4) + 1;
-    if (i % 2 === 0) ctx.fillRect(barX, by, barW, bh);
-    barX += barW + 2;
-    i += 1;
+  // Name and role.
+  ctx.font = `600 56px ${DISPLAY}`;
+  ctx.fillStyle = CREAM;
+  const nameLines = wrapText(ctx, profile.name, W - 112);
+  let cursorY = 796;
+  for (const line of nameLines) {
+    ctx.fillText(line, 56, cursorY);
+    cursorY += 62;
   }
 
-  ctx.fillStyle = "rgba(245, 243, 238, 0.4)";
-  ctx.font = `400 12px ${MONO}`;
-  spacedText(ctx, "MF · 2025 · 001", bx, by + bh + 22, 1.2);
+  ctx.font = `500 26px ${MONO}`;
+  ctx.fillStyle = LIME;
+  spacedText(ctx, profile.role.toUpperCase(), 56, cursorY + 26, 2);
 
-  // Footer
-  ctx.fillStyle = "rgba(245, 243, 238, 0.4)";
-  ctx.font = `400 13px ${MONO}`;
-  ctx.fillText("marcellino.dev", 56, H - 34);
+  ctx.font = `400 22px ${MONO}`;
+  ctx.fillStyle = "rgba(255,255,255,0.42)";
+  ctx.fillText(profile.location, 56, cursorY + 66);
+
+  // Footer.
+  ctx.strokeStyle = "rgba(255,255,255,0.10)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(56, 1030);
+  ctx.lineTo(W - 56, 1030);
+  ctx.stroke();
+
+  const chip = ctx.createLinearGradient(56, 1055, 142, 1109);
+  chip.addColorStop(0, "#d8d3b8");
+  chip.addColorStop(0.5, "#a9a488");
+  chip.addColorStop(1, "#e8e3c6");
+  roundRect(ctx, 56, 1055, 86, 54, 10);
+  ctx.fillStyle = chip;
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(0,0,0,0.35)";
+  ctx.beginPath();
+  ctx.moveTo(56, 1078);
+  ctx.lineTo(142, 1078);
+  ctx.moveTo(99, 1055);
+  ctx.lineTo(99, 1109);
+  ctx.stroke();
+
+  ctx.font = `400 20px ${MONO}`;
+  ctx.fillStyle = "rgba(255,255,255,0.5)";
+  ctx.fillText(idCard.front.serial, 170, 1090);
 
   ctx.textAlign = "right";
-  spacedText(ctx, "PORTFOLIO 2025", W - 56 - 120, H - 34, 1.5);
+  ctx.font = `500 20px ${MONO}`;
+  ctx.fillStyle = LIME;
+  ctx.fillText(`● ${idCard.front.status}`, W - 56, 1090);
+  ctx.textAlign = "left";
 
-  ctx.restore();
-
-  // Border
-  roundRect(ctx, 1, 1, W - 2, H - 2, 63);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  drawBarcode(ctx, 56, 1128, W - 112, 28, idCard.front.barcode);
 }
 
 function drawBack(ctx: CanvasRenderingContext2D) {
@@ -311,382 +286,432 @@ function drawBack(ctx: CanvasRenderingContext2D) {
   ctx.clearRect(0, 0, W, H);
 
   const base = ctx.createLinearGradient(0, 0, W, H);
-  base.addColorStop(0, "#111116");
-  base.addColorStop(1, "#070709");
-  roundRect(ctx, 0, 0, W, H, 64);
+  base.addColorStop(0, "#141419");
+  base.addColorStop(1, "#08080a");
+  roundRect(ctx, 0, 0, W, H, 56);
   ctx.fillStyle = base;
   ctx.fill();
 
-  ctx.save();
-  roundRect(ctx, 0, 0, W, H, 64);
-  ctx.clip();
-
-  // Magnetic stripe
-  ctx.fillStyle = "#050506";
-  ctx.fillRect(0, 104, W, 92);
-
-  const violet = ctx.createRadialGradient(
-    W * 0.8,
-    H * 0.95,
-    0,
-    W * 0.8,
-    H * 0.95,
-    W * 0.5,
-  );
-  violet.addColorStop(0, "rgba(139, 92, 246, 0.25)");
-  violet.addColorStop(1, "rgba(139, 92, 246, 0)");
-  ctx.fillStyle = violet;
-  ctx.fillRect(0, 0, W, H);
-
-  // Monogram
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#c6f24e";
-  ctx.font = `600 110px ${DISPLAY}`;
-  ctx.fillText("MF.", W / 2, H / 2 - 22);
-
-  ctx.fillStyle = "#f5f3ee";
-  ctx.font = `500 20px ${MONO}`;
-  spacedText(
-    ctx,
-    "MARCELLINO FERDIAN ABIMANYU",
-    W / 2 - 170,
-    H / 2 + 74,
-    2.5,
-  );
-
-  ctx.fillStyle = "rgba(245, 243, 238, 0.45)";
-  ctx.font = `400 16px ${MONO}`;
-  spacedText(ctx, "FULL-STACK ENGINEER · JAKARTA", W / 2 - 158, H / 2 + 112, 1.8);
-
-  ctx.fillStyle = "rgba(245, 243, 238, 0.35)";
-  ctx.font = `400 13px ${MONO}`;
-  ctx.fillText("This card is a design object. If found, please say hi.", W / 2, H - 64);
-
-  ctx.restore();
-
-  roundRect(ctx, 1, 1, W - 2, H - 2, 63);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+  roundRect(ctx, 14, 14, W - 28, H - 28, 44);
+  ctx.strokeStyle = "rgba(255,255,255,0.10)";
   ctx.lineWidth = 2;
   ctx.stroke();
+
+  // Magnetic stripe.
+  ctx.fillStyle = "#050507";
+  ctx.fillRect(0, 150, W, 160);
+  ctx.fillStyle = "rgba(198,242,78,0.35)";
+  ctx.fillRect(0, 150, W, 3);
+
+  // Watermark.
+  ctx.save();
+  ctx.font = `700 340px ${DISPLAY}`;
+  ctx.fillStyle = "rgba(255,255,255,0.04)";
+  ctx.textAlign = "right";
+  ctx.fillText(profile.initials, W - 20, H - 120);
+  ctx.restore();
+
+  ctx.textAlign = "left";
+  ctx.font = `600 52px ${DISPLAY}`;
+  ctx.fillStyle = CREAM;
+  ctx.fillText(idCard.back.title, 56, 440);
+
+  ctx.font = `400 26px ${MONO}`;
+  ctx.fillStyle = "rgba(255,255,255,0.55)";
+  let cursorY = 510;
+  for (const line of idCard.back.lines) {
+    ctx.fillText(line, 56, cursorY);
+    cursorY += 42;
+  }
+
+  ctx.font = `400 22px ${MONO}`;
+  ctx.fillStyle = "rgba(255,255,255,0.35)";
+  ctx.fillText(idCard.back.note, 56, cursorY + 40);
+
+  drawBarcode(ctx, 56, 900, W - 112, 70, idCard.back.barcode);
+  ctx.textAlign = "center";
+  ctx.font = `400 18px ${MONO}`;
+  ctx.fillStyle = "rgba(255,255,255,0.4)";
+  ctx.fillText(idCard.back.barcode, W / 2, 1000);
+  ctx.textAlign = "left";
+
+  ctx.strokeStyle = "rgba(255,255,255,0.10)";
+  ctx.beginPath();
+  ctx.moveTo(56, 1080);
+  ctx.lineTo(W - 56, 1080);
+  ctx.stroke();
+
+  ctx.font = `500 18px ${MONO}`;
+  ctx.fillStyle = "rgba(255,255,255,0.4)";
+  spacedText(ctx, idCard.back.footer, 56, 1124, 2);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = LIME;
+  ctx.fillText(profile.timezone, W - 56, 1124);
+  ctx.textAlign = "left";
 }
 
-/* -------------------------------- component -------------------------------- */
+function drawStrapTexture(): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    ctx.fillStyle = "#101014";
+    ctx.fillRect(0, 0, 512, 128);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.10)";
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(0, 9);
+    ctx.lineTo(512, 9);
+    ctx.moveTo(0, 119);
+    ctx.lineTo(512, 119);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = `600 34px ${MONO}`;
+    ctx.fillStyle = LIME;
+    ctx.textBaseline = "middle";
+    const label = `${profile.firstName.toUpperCase()} · PORTFOLIO · `;
+    const step = ctx.measureText(label).width;
+    for (let x = 0; x < 512 + step; x += step) {
+      ctx.fillText(label, x, 66);
+    }
+  }
+
+  return canvas;
+}
+
+/* -------------------------------- 3D helpers ------------------------------- */
+
+function createStrapGeometry(
+  curve: THREE.CatmullRomCurve3,
+  width: number,
+  segments = 72,
+) {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  const forward = new THREE.Vector3(0, 0, 1);
+  const side = new THREE.Vector3();
+
+  for (let i = 0; i <= segments; i += 1) {
+    const t = i / segments;
+    const point = curve.getPoint(t);
+    const tangent = curve.getTangent(t);
+    side.crossVectors(tangent, forward).normalize().multiplyScalar(width / 2);
+
+    positions.push(point.x - side.x, point.y - side.y, point.z - side.z);
+    positions.push(point.x + side.x, point.y + side.y, point.z + side.z);
+
+    uvs.push(t * 3, 0, t * 3, 1);
+
+    if (i < segments) {
+      const a = i * 2;
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function strapCurve(topOffset: number, bottomOffset: number) {
+  return new THREE.CatmullRomCurve3([
+    new THREE.Vector3(topOffset, 0, 0.03),
+    new THREE.Vector3(topOffset * 1.1, -0.7, 0.06),
+    new THREE.Vector3(bottomOffset * 1.3, -1.6, 0.09),
+    new THREE.Vector3(bottomOffset, -STRAP_LENGTH, 0.1),
+  ]);
+}
+
+/* -------------------------------- component ------------------------------- */
 
 export function IdCard3D({ className }: { className?: string }) {
-  const mountRef = useRef<HTMLDivElement>(null);
+  const mountRef = useRef<HTMLDivElement | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const mount = mountRef.current;
-    if (!mount) return;
+    const el = mountRef.current;
+    if (!el) return;
 
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    let disposed = false;
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        alpha: true,
-        antialias: true,
-        powerPreference: "high-performance",
-      });
-    } catch {
-      setFailed(true);
-      return;
-    }
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
-    camera.position.set(0, 0, 8);
-
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
-    renderer.domElement.style.display = "block";
-    renderer.domElement.style.position = "absolute";
-    renderer.domElement.style.inset = "0";
-    renderer.domElement.style.width = "100%";
-    renderer.domElement.style.height = "100%";
-    renderer.domElement.style.touchAction = "pan-y";
-    renderer.domElement.setAttribute("aria-hidden", "true");
-    mount.appendChild(renderer.domElement);
-
-    const card = new THREE.Group();
-    scene.add(card);
-
-    // Card body
-    const bodyGeo = new RoundedBoxGeometry(CARD_W, CARD_H, CARD_D, 5, 0.16);
-    const bodyMat = new THREE.MeshPhysicalMaterial({
-      color: 0x0d0d11,
-      metalness: 0.55,
-      roughness: 0.3,
-      clearcoat: 1,
-      clearcoatRoughness: 0.2,
-    });
-    const body = new THREE.Mesh(bodyGeo, bodyMat);
-    card.add(body);
-
-    // Faces
     const frontCanvas = document.createElement("canvas");
     frontCanvas.width = TEX_W;
     frontCanvas.height = TEX_H;
     const frontCtx = frontCanvas.getContext("2d");
-    if (frontCtx) drawFront(frontCtx);
-    const frontTex = new THREE.CanvasTexture(frontCanvas);
-    frontTex.colorSpace = THREE.SRGBColorSpace;
-    frontTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-
-    const faceGeo = new THREE.PlaneGeometry(CARD_W - 0.04, CARD_H - 0.04);
-    const faceMat = new THREE.MeshBasicMaterial({
-      map: frontTex,
-      transparent: true,
-      toneMapped: false,
-    });
-    const face = new THREE.Mesh(faceGeo, faceMat);
-    face.position.z = CARD_D / 2 + 0.002;
-    card.add(face);
 
     const backCanvas = document.createElement("canvas");
     backCanvas.width = TEX_W;
     backCanvas.height = TEX_H;
     const backCtx = backCanvas.getContext("2d");
-    if (backCtx) drawBack(backCtx);
-    const backTex = new THREE.CanvasTexture(backCanvas);
-    backTex.colorSpace = THREE.SRGBColorSpace;
-    backTex.anisotropy = frontTex.anisotropy;
-    backTex.wrapS = THREE.RepeatWrapping;
-    backTex.repeat.x = -1;
 
-    const backMat = new THREE.MeshBasicMaterial({
-      map: backTex,
-      transparent: true,
-      toneMapped: false,
-    });
-    const back = new THREE.Mesh(faceGeo, backMat);
-    back.position.z = -CARD_D / 2 - 0.002;
-    back.rotation.y = Math.PI;
-    card.add(back);
+    if (!frontCtx || !backCtx) {
+      setFailed(true);
+      return;
+    }
 
-    // Lights
-    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    const photo = new Image();
+    let photoLoaded = false;
+    photo.decoding = "async";
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
-    keyLight.position.set(4, 6, 8);
+    drawFront(frontCtx, null);
+    drawBack(backCtx);
+
+    const frontTexture = new THREE.CanvasTexture(frontCanvas);
+    frontTexture.colorSpace = THREE.SRGBColorSpace;
+    const backTexture = new THREE.CanvasTexture(backCanvas);
+    backTexture.colorSpace = THREE.SRGBColorSpace;
+
+    photo.onload = () => {
+      if (disposed) return;
+      photoLoaded = true;
+      drawFront(frontCtx, photo);
+      frontTexture.needsUpdate = true;
+    };
+    photo.onerror = () => {
+      photoLoaded = false;
+    };
+
+    const strapCanvas = drawStrapTexture();
+    const strapTexture = new THREE.CanvasTexture(strapCanvas);
+    strapTexture.colorSpace = THREE.SRGBColorSpace;
+    strapTexture.wrapS = THREE.RepeatWrapping;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      frontTexture.dispose();
+      backTexture.dispose();
+      strapTexture.dispose();
+      setFailed(true);
+      return;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.style.display = "block";
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "100%";
+    el.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    const targetY = 0.7;
+    camera.position.set(0, targetY, 9);
+    camera.lookAt(0, targetY, 0);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.7);
+    keyLight.position.set(3, 5, 6);
     scene.add(keyLight);
 
-    const limeLight = new THREE.PointLight(0xc6f24e, 22, 22);
-    limeLight.position.set(-5, 3, 4);
-    scene.add(limeLight);
+    const rimLight = new THREE.DirectionalLight(0xc6f24e, 1.1);
+    rimLight.position.set(-4, -2, 3);
+    scene.add(rimLight);
 
-    const violetLight = new THREE.PointLight(0x8b5cf6, 18, 22);
-    violetLight.position.set(5, -3.5, 3);
-    scene.add(violetLight);
+    const pointLight = new THREE.PointLight(0xc6f24e, 14, 14);
+    pointLight.position.set(0, 1.5, 3);
+    scene.add(pointLight);
 
-    // Glow behind the card
-    const glowCanvas = document.createElement("canvas");
-    glowCanvas.width = 256;
-    glowCanvas.height = 256;
-    const glowCtx = glowCanvas.getContext("2d");
-    if (glowCtx) {
-      const grd = glowCtx.createRadialGradient(128, 128, 0, 128, 128, 128);
-      grd.addColorStop(0, "rgba(198, 242, 78, 0.5)");
-      grd.addColorStop(0.42, "rgba(198, 242, 78, 0.14)");
-      grd.addColorStop(1, "rgba(198, 242, 78, 0)");
-      glowCtx.fillStyle = grd;
-      glowCtx.fillRect(0, 0, 256, 256);
-    }
-    const glowTex = new THREE.CanvasTexture(glowCanvas);
-    const glowMat = new THREE.SpriteMaterial({
-      map: glowTex,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
+    /* card */
+    const cardGeometry = new RoundedBoxGeometry(
+      CARD_W,
+      CARD_H,
+      CARD_D,
+      6,
+      0.12,
+    );
+
+    const sideMaterial = new THREE.MeshStandardMaterial({
+      color: 0x0b0b0e,
+      roughness: 0.5,
+      metalness: 0.35,
     });
-    const glow = new THREE.Sprite(glowMat);
-    glow.scale.set(7.5, 5.5, 1);
-    glow.position.set(0.3, 0, -2);
-    scene.add(glow);
-
-    // Dust
-    const dustCount = 80;
-    const positions = new Float32Array(dustCount * 3);
-    for (let i = 0; i < dustCount; i += 1) {
-      positions[i * 3] = (Math.random() - 0.5) * 12;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 8;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 6 - 1;
-    }
-    const dustGeo = new THREE.BufferGeometry();
-    dustGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    const dustMat = new THREE.PointsMaterial({
-      color: 0xc6f24e,
-      size: 0.035,
-      transparent: true,
-      opacity: 0.5,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
+    const frontMaterial = new THREE.MeshStandardMaterial({
+      map: frontTexture,
+      roughness: 0.42,
+      metalness: 0.18,
     });
-    const dust = new THREE.Points(dustGeo, dustMat);
-    scene.add(dust);
+    const backMaterial = new THREE.MeshStandardMaterial({
+      map: backTexture,
+      roughness: 0.5,
+      metalness: 0.2,
+    });
 
-    // Pointer interaction
-    const hover = { x: 0, y: 0 };
-    const drag = { x: 0, y: 0 };
+    const card = new THREE.Mesh(cardGeometry, [
+      sideMaterial,
+      sideMaterial,
+      sideMaterial,
+      sideMaterial,
+      frontMaterial,
+      backMaterial,
+    ]);
+
+    /* clip */
+    const clipGeometry = new RoundedBoxGeometry(0.42, 0.2, 0.12, 4, 0.05);
+    const clipMaterial = new THREE.MeshStandardMaterial({
+      color: 0xb9b6a6,
+      roughness: 0.3,
+      metalness: 0.85,
+    });
+    const clip = new THREE.Mesh(clipGeometry, clipMaterial);
+
+    /* strap */
+    const strapMaterial = new THREE.MeshStandardMaterial({
+      map: strapTexture,
+      roughness: 0.8,
+      metalness: 0.05,
+      side: THREE.DoubleSide,
+    });
+    const strapGeometryA = createStrapGeometry(strapCurve(0.06, 0.025), 0.14);
+    const strapGeometryB = createStrapGeometry(strapCurve(-0.06, -0.025), 0.14);
+    const strapA = new THREE.Mesh(strapGeometryA, strapMaterial);
+    const strapB = new THREE.Mesh(strapGeometryB, strapMaterial);
+
+    /* hanger: rotates around the point where the lanyard leaves the frame */
+    const hanger = new THREE.Group();
+    hanger.position.y = PIVOT_Y;
+
+    card.position.y = -STRAP_LENGTH - CARD_H / 2;
+    clip.position.set(0, -STRAP_LENGTH + 0.04, 0.08);
+
+    hanger.add(strapA, strapB, clip, card);
+    scene.add(hanger);
+
+    /* interaction */
+    let targetX = 0;
+    let targetZ = 0;
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
-    const el = renderer.domElement;
+
+    el.style.cursor = "grab";
+    el.style.touchAction = "pan-y";
 
     const onPointerDown = (event: PointerEvent) => {
       dragging = true;
       lastX = event.clientX;
       lastY = event.clientY;
       el.setPointerCapture?.(event.pointerId);
+      el.style.cursor = "grabbing";
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      const rect = mount.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      hover.y = ((event.clientX - rect.left) / rect.width - 0.5) * 0.6;
-      hover.x = ((event.clientY - rect.top) / rect.height - 0.5) * 0.35;
-
-      if (dragging) {
-        drag.y += (event.clientX - lastX) * 0.006;
-        drag.x += (event.clientY - lastY) * 0.004;
-        drag.x = THREE.MathUtils.clamp(drag.x, -0.5, 0.5);
-        lastX = event.clientX;
-        lastY = event.clientY;
-      }
+      if (!dragging) return;
+      const dx = event.clientX - lastX;
+      const dy = event.clientY - lastY;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      targetZ = THREE.MathUtils.clamp(targetZ + dx * 0.005, -0.3, 0.3);
+      targetX = THREE.MathUtils.clamp(targetX + dy * 0.003, -0.2, 0.2);
     };
 
-    const onPointerUp = () => {
+    const onPointerUp = (event: PointerEvent) => {
+      if (!dragging) return;
       dragging = false;
-    };
-
-    const onPointerLeave = () => {
-      dragging = false;
-      hover.x = 0;
-      hover.y = 0;
+      el.releasePointerCapture?.(event.pointerId);
+      el.style.cursor = "grab";
+      targetX = 0;
+      targetZ = 0;
     };
 
     el.addEventListener("pointerdown", onPointerDown);
     el.addEventListener("pointermove", onPointerMove);
     el.addEventListener("pointerup", onPointerUp);
     el.addEventListener("pointercancel", onPointerUp);
-    el.addEventListener("pointerleave", onPointerLeave);
+    el.addEventListener("pointerleave", onPointerUp);
 
-    // Resize
+    /* resize */
     const resize = () => {
-      const width = mount.clientWidth;
-      const height = mount.clientHeight;
+      const width = el.clientWidth;
+      const height = el.clientHeight;
       if (!width || !height) return;
 
-      // Keep the drawing buffer in sync without letting the canvas's
-      // intrinsic size drive the layout; CSS (100%) controls its box.
-      renderer.setSize(width, height, false);
       camera.aspect = width / height;
+      const fov = THREE.MathUtils.degToRad(camera.fov);
+      const distanceHeight = 5.6 / 2 / Math.tan(fov / 2);
+      const distanceWidth =
+        3.2 / 2 / (Math.tan(fov / 2) * camera.aspect);
+      camera.position.z = Math.max(distanceHeight, distanceWidth) * 1.12;
       camera.updateProjectionMatrix();
-
-      const visibleH =
-        2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
-        camera.position.z;
-      const visibleW = visibleH * camera.aspect;
-      const fit = Math.min(
-        1.55,
-        (visibleW * 0.8) / CARD_W,
-        (visibleH * 0.78) / CARD_H,
-      );
-      card.scale.setScalar(Math.max(0.4, fit));
+      renderer.setSize(width, height);
     };
 
-    let resizeObserver: ResizeObserver | undefined;
-    if (typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(resize);
-      resizeObserver.observe(mount);
-    } else {
-      window.addEventListener("resize", resize);
-    }
     resize();
+    window.addEventListener("resize", resize);
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(resize)
+        : null;
+    observer?.observe(el);
 
-    // Visibility
-    let onScreen = true;
-    let intersectionObserver: IntersectionObserver | undefined;
-    if (typeof IntersectionObserver !== "undefined") {
-      intersectionObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            onScreen = entry.isIntersecting;
-          });
-        },
-        { threshold: 0.05 },
-      );
-      intersectionObserver.observe(mount);
-    }
+    /* loop */
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
 
-    let pageVisible = !document.hidden;
+    let frame = 0;
+    let sway = 0;
+    let last = performance.now();
+
+    const render = () => {
+      frame = requestAnimationFrame(render);
+
+      const now = performance.now();
+      const delta = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      sway += delta;
+
+      const idleZ = reducedMotion ? 0 : Math.sin(sway * 0.8) * 0.035;
+      const idleX = reducedMotion ? 0 : Math.sin(sway * 0.6) * 0.02;
+
+      hanger.rotation.z += (targetZ + idleZ - hanger.rotation.z) * 0.08;
+      hanger.rotation.x += (targetX + idleX - hanger.rotation.x) * 0.08;
+
+      renderer.render(scene, camera);
+    };
+
+    render();
+
     const onVisibility = () => {
-      pageVisible = !document.hidden;
+      last = performance.now();
     };
     document.addEventListener("visibilitychange", onVisibility);
 
-    // Redraw sharp text once the webfonts are ready
-    let disposed = false;
-    document.fonts?.ready
-      .then(() => {
-        if (disposed) return;
-        const fctx = frontCanvas.getContext("2d");
-        if (fctx) {
-          drawFront(fctx);
-          frontTex.needsUpdate = true;
-        }
-        const bctx = backCanvas.getContext("2d");
-        if (bctx) {
-          drawBack(bctx);
-          backTex.needsUpdate = true;
-        }
-      })
-      .catch(() => {});
+    /* late fonts and photo */
+    if (document.fonts?.ready) {
+      document.fonts.ready
+        .then(() => {
+          if (disposed) return;
+          drawFront(frontCtx, photoLoaded ? photo : null);
+          drawBack(backCtx);
+          frontTexture.needsUpdate = true;
+          backTexture.needsUpdate = true;
+        })
+        .catch(() => {});
+    }
 
-    // Render loop
-    const clock = new THREE.Clock();
-    let raf = 0;
-
-    const animate = () => {
-      raf = requestAnimationFrame(animate);
-
-      const t = clock.getElapsedTime();
-
-      if (!dragging) {
-        drag.x *= 0.95;
-        drag.y *= 0.95;
-      }
-
-      const targetY = hover.y + drag.y - 0.14;
-      const targetX = hover.x + drag.x + 0.04;
-      card.rotation.y += (targetY - card.rotation.y) * 0.08;
-      card.rotation.x += (targetX - card.rotation.x) * 0.08;
-
-      if (!reduceMotion) {
-        card.position.y = Math.sin(t * 0.8) * 0.07;
-        card.rotation.z = -0.02 + Math.sin(t * 0.5) * 0.02;
-        dust.rotation.y = t * 0.02;
-        glowMat.opacity = 0.85 + Math.sin(t * 1.2) * 0.12;
-      }
-
-      if (onScreen && pageVisible) {
-        renderer.render(scene, camera);
-      }
-    };
-    animate();
+    photo.src = profile.photo;
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(raf);
-
-      resizeObserver?.disconnect();
-      intersectionObserver?.disconnect();
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibility);
 
@@ -694,22 +719,25 @@ export function IdCard3D({ className }: { className?: string }) {
       el.removeEventListener("pointermove", onPointerMove);
       el.removeEventListener("pointerup", onPointerUp);
       el.removeEventListener("pointercancel", onPointerUp);
-      el.removeEventListener("pointerleave", onPointerLeave);
+      el.removeEventListener("pointerleave", onPointerUp);
+
+      photo.onload = null;
+      photo.onerror = null;
 
       scene.traverse((object) => {
         const mesh = object as THREE.Mesh;
         if (mesh.geometry) mesh.geometry.dispose();
-        const material = (mesh as THREE.Mesh).material;
+        const material = mesh.material;
         if (Array.isArray(material)) {
-          material.forEach((m) => m.dispose());
+          material.forEach((entry) => entry.dispose());
         } else if (material) {
           material.dispose();
         }
       });
 
-      frontTex.dispose();
-      backTex.dispose();
-      glowTex.dispose();
+      frontTexture.dispose();
+      backTexture.dispose();
+      strapTexture.dispose();
 
       renderer.dispose();
       renderer.domElement.remove();
@@ -719,19 +747,33 @@ export function IdCard3D({ className }: { className?: string }) {
   return (
     <div className={cn("relative", className)}>
       <div ref={mountRef} className="relative h-full w-full" />
+
       {failed ? (
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="w-full max-w-md rounded-3xl border border-border bg-gradient-to-br from-white/[0.07] to-transparent p-6">
-            <div className="mono-label text-muted-foreground">ID / 2025</div>
-            <div className="mt-16 font-display text-2xl font-semibold">
+          <div className="relative w-full max-w-[280px] overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-white/[0.07] to-transparent p-5">
+            <div className="mono-label text-muted-foreground">
+              {idCard.fallback.label}
+            </div>
+            <div className="mt-6 aspect-[3/4] overflow-hidden rounded-2xl border border-border bg-secondary">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={profile.photo}
+                alt={profile.photoAlt}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="mt-4 font-display text-lg font-semibold">
               {profile.name}
             </div>
-            <div className="mono-label mt-2 text-primary">{profile.role}</div>
+            <div className="mono-label mt-1 text-primary">{profile.role}</div>
           </div>
         </div>
       ) : null}
+
       <span className="sr-only">
-        3D ID card for {profile.name}, {profile.role}.
+        {idCard.ariaTemplate
+          .replace("{name}", profile.name)
+          .replace("{role}", profile.role)}
       </span>
     </div>
   );
