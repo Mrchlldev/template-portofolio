@@ -101,10 +101,23 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <ParticleField />
+          <div
+            aria-hidden
+            className="pointer-events-none fixed inset-0 z-[1] hidden md:block"
+          >
+            <div className="container grid h-full grid-cols-12 border-r border-foreground/[0.045]">
+              {Array.from({ length: 12 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="border-l border-foreground/[0.045]"
+                />
+              ))}
+            </div>
+          </div>
           <div className="relative z-10">
             <a
               href="#main"
-              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:border focus:border-border focus:bg-card focus:px-5 focus:py-3 focus:text-sm"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:border focus:border-border focus:bg-card focus:px-5 focus:py-3 focus:text-sm"
             >
               {ui.skipToContent}
             </a>
@@ -112,10 +125,6 @@ export default function RootLayout({
             <main id="main">{children}</main>
             <SiteFooter />
           </div>
-          <div
-            aria-hidden
-            className="grain pointer-events-none fixed inset-0 z-[5]"
-          />
         </ThemeProvider>
       </body>
     </html>

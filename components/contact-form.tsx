@@ -41,7 +41,7 @@ export function ContactForm() {
     <form onSubmit={onSubmit} className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <label htmlFor="name" className="mono-label text-muted-foreground">
+          <label htmlFor="name" className="eyebrow text-muted-foreground">
             {contact.form.name.label}
           </label>
           <Input
@@ -55,7 +55,7 @@ export function ContactForm() {
           />
         </div>
         <div className="space-y-2">
-          <label htmlFor="email" className="mono-label text-muted-foreground">
+          <label htmlFor="email" className="eyebrow text-muted-foreground">
             {contact.form.email.label}
           </label>
           <Input
@@ -72,7 +72,7 @@ export function ContactForm() {
       </div>
 
       <div className="space-y-2">
-        <label htmlFor="message" className="mono-label text-muted-foreground">
+        <label htmlFor="message" className="eyebrow text-muted-foreground">
           {contact.form.message.label}
         </label>
         <Textarea

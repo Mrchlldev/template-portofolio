@@ -39,8 +39,6 @@ export const about = {
   code: {
     filename: "profile.ts",
     language: "ts",
-    status: "ready",
-    encoding: "UTF-8 · LF",
     snippet: `const marcellino = {
   role: "Full-stack Engineer",
   base: "Jakarta, Indonesia",

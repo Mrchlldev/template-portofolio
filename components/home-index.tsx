@@ -22,33 +22,31 @@ export function HomeIndex() {
             <Reveal key={item.href} delay={index * 70}>
               <Link
                 href={item.href}
-                className="group relative isolate grid gap-4 overflow-hidden border-b border-border/60 py-9 sm:grid-cols-[110px_1fr_auto] sm:items-center sm:gap-8 sm:py-12"
+                className="group relative isolate grid gap-3 overflow-hidden border-b border-border/60 py-8 sm:grid-cols-[64px_1fr_auto] sm:items-baseline sm:gap-8 sm:py-10"
               >
                 <span
                   aria-hidden
-                  className="absolute inset-0 -z-10 translate-y-3 bg-accent/40 opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100"
+                  className="absolute inset-0 -z-10 origin-bottom scale-y-0 bg-foreground transition-transform duration-500 ease-out group-hover:scale-y-100"
                 />
-                <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                  <span className="text-primary">{item.number}</span> /{" "}
-                  {item.title}
+
+                <span className="eyebrow text-muted-foreground transition-colors duration-300 group-hover:text-background">
+                  {item.number}
                 </span>
 
                 <div>
-                  <h3 className="font-display text-3xl tracking-tight transition-transform duration-500 group-hover:translate-x-1 sm:text-4xl md:text-5xl">
+                  <h3 className="font-display text-3xl tracking-[-0.03em] transition-colors duration-300 group-hover:text-background sm:text-4xl md:text-5xl">
                     {item.title}
                   </h3>
-                  <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+                  <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground transition-colors duration-300 group-hover:text-background/70">
                     {item.text}
                   </p>
                 </div>
 
                 <span className="flex items-center gap-3 justify-self-start sm:justify-self-end">
-                  <span className="hidden font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground sm:inline">
+                  <span className="eyebrow hidden text-muted-foreground transition-colors duration-300 group-hover:text-background sm:inline">
                     {item.cta}
                   </span>
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card transition-all duration-500 group-hover:border-foreground group-hover:bg-foreground group-hover:text-background">
-                    <ArrowUpRight className="h-4 w-4 transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                  </span>
+                  <ArrowUpRight className="h-5 w-5 text-muted-foreground transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-background" />
                 </span>
               </Link>
             </Reveal>

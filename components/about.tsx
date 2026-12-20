@@ -54,13 +54,13 @@ export function About() {
             </div>
 
             <Reveal variant="slide-right" delay={100} className="min-w-0">
-              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border">
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-none border border-border bg-border">
                 {about.intro.facts.map((fact) => (
                   <div
                     key={fact.label}
                     className="group bg-card p-5 transition-colors hover:bg-accent/60"
                   >
-                    <dt className="mono-label text-muted-foreground">
+                    <dt className="eyebrow text-muted-foreground">
                       {fact.label}
                     </dt>
                     <dd className="mt-2 text-sm">{fact.value}</dd>
@@ -72,16 +72,15 @@ export function About() {
 
           <Reveal variant="scale" delay={80} className="mt-14 min-w-0">
             <div className="relative min-w-0">
-              <div className="pointer-events-none absolute -inset-6 rounded-[2rem] bg-primary/[0.05] blur-3xl" />
-              <div className="relative min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
+              <div className="relative min-w-0 overflow-hidden rounded-none border border-border bg-card">
                 <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-                  <span className="h-2.5 w-2.5 rounded-full bg-foreground/25" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-foreground/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-foreground/10" />
+                  <span className="h-2 w-2 bg-foreground/25" />
+                  <span className="h-2 w-2 bg-foreground/15" />
+                  <span className="h-2 w-2 bg-foreground/10" />
                   <span className="ml-2 font-mono text-[11px] text-muted-foreground">
                     {about.code.filename}
                   </span>
-                  <span className="ml-auto rounded-md border border-border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
+                  <span className="ml-auto rounded-none border border-border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
                     {about.code.language}
                   </span>
                 </div>
@@ -92,13 +91,6 @@ export function About() {
                     ))}
                   </code>
                 </pre>
-                <div className="flex items-center justify-between border-t border-border px-4 py-2 font-mono text-[10px] text-muted-foreground/60">
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                    {about.code.status}
-                  </span>
-                  <span>{about.code.encoding}</span>
-                </div>
               </div>
             </div>
           </Reveal>
@@ -120,7 +112,7 @@ export function About() {
             {about.experience.items.map((experience, index) => (
               <Reveal key={experience.company} delay={index * 70}>
                 <div className="group grid gap-3 border-b border-border py-7 transition-colors last:border-b-0 hover:bg-accent/30 sm:grid-cols-[150px_1fr_auto] sm:items-baseline sm:gap-6">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                  <span className="eyebrow text-muted-foreground">
                     {experience.period}
                   </span>
 
@@ -139,7 +131,7 @@ export function About() {
                         <Badge
                           key={tag}
                           variant="secondary"
-                          className="rounded-full border border-border/60 bg-secondary/50 font-normal"
+                          className="rounded-none border border-border/60 bg-secondary/50 font-normal"
                         >
                           {tag}
                         </Badge>
@@ -147,7 +139,7 @@ export function About() {
                     </div>
                   </div>
 
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground/60">
+                  <span className="eyebrow text-muted-foreground/60">
                     {experience.location}
                   </span>
                 </div>

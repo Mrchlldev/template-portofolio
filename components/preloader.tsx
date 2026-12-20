@@ -81,33 +81,39 @@ export function Preloader() {
     <div
       aria-hidden
       data-exiting={exiting}
-      className="preloader fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background"
+      className="preloader fixed inset-0 z-[100] bg-background"
     >
       <div
-        className={`flex flex-col items-center transition-all duration-500 ${
+        className={`container grid h-full grid-rows-[auto_1fr_auto] py-6 transition-all duration-500 ${
           exiting ? "-translate-y-3 opacity-0" : "translate-y-0 opacity-100"
         }`}
       >
-        <div className="font-mono text-[10px] uppercase tracking-[0.32em] text-muted-foreground">
-          {profile.initials} / Portfolio
+        <div className="eyebrow flex items-center justify-between border-b border-border/60 pb-3 text-muted-foreground">
+          <span>{profile.initials} / Portfolio</span>
+          <span className="tabular-nums">
+            {String(progress).padStart(3, "0")}
+          </span>
         </div>
 
-        <div className="mt-6 overflow-hidden">
-          <div className="font-display text-4xl font-semibold tracking-[-0.04em] sm:text-6xl">
-            {profile.firstName}
+        <div className="flex items-end pb-8">
+          <div className="overflow-hidden">
+            <div className="font-display text-[clamp(3rem,14vw,10rem)] font-semibold leading-[0.82] tracking-[-0.06em]">
+              {profile.firstName}
+            </div>
           </div>
         </div>
 
-        <div className="mt-10 flex items-center gap-4">
-          <div className="h-px w-40 overflow-hidden bg-border sm:w-56">
+        <div>
+          <div className="eyebrow mb-3 flex items-center justify-between text-muted-foreground">
+            <span>{profile.role}</span>
+            <span>{profile.location}</span>
+          </div>
+          <div className="h-px w-full bg-border">
             <div
               className="h-full bg-foreground transition-[width] duration-200 ease-out"
               style={{ width: `${progress}%` }}
             />
           </div>
-          <span className="w-9 font-mono text-[10px] tabular-nums text-muted-foreground">
-            {String(progress).padStart(3, "0")}
-          </span>
         </div>
       </div>
     </div>

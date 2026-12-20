@@ -15,7 +15,7 @@ export function Projects() {
               <Tilt max={5} className="h-full">
                 <a
                   href={project.href}
-                  className="group sheen flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-primary/30"
+                  className="group flex h-full flex-col overflow-hidden rounded-none border border-border bg-card transition-colors hover:border-foreground/30"
                 >
                   <div
                     className="relative aspect-[16/10] overflow-hidden border-b border-border"
@@ -25,10 +25,10 @@ export function Projects() {
                     }}
                   >
                     <div className="absolute inset-0 bg-grid opacity-40" />
-                    <span className="absolute left-5 top-5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                    <span className="absolute left-5 top-5 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
                       {project.category}
                     </span>
-                    <span className="absolute right-5 top-5 font-mono text-[10px] text-muted-foreground">
+                    <span className="absolute right-5 top-5 text-[10px] tabular-nums text-muted-foreground">
                       {project.year}
                     </span>
 
@@ -36,7 +36,7 @@ export function Projects() {
                       0{index + 1}
                     </span>
 
-                    <span className="absolute bottom-5 right-5 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background/60 text-foreground backdrop-blur transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
+                    <span className="absolute bottom-5 right-5 flex h-10 w-10 items-center justify-center rounded-none border border-border bg-background/60 text-foreground backdrop-blur transition-colors group-hover:border-foreground group-hover:bg-foreground group-hover:text-background">
                       <ArrowUpRight className="h-4 w-4" />
                     </span>
                   </div>
@@ -59,7 +59,7 @@ export function Projects() {
                         </Badge>
                       ))}
                     </div>
-                    <span className="mt-4 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground/60 transition-colors group-hover:text-primary">
+                    <span className="mt-4 inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground/60 transition-colors group-hover:text-foreground">
                       {projects.card.open}
                       <ArrowUpRight className="h-3 w-3" />
                     </span>

@@ -18,30 +18,36 @@ export function PageHeader({
   description,
 }: PageHeaderProps) {
   return (
-    <header className="relative overflow-hidden border-b border-border/60 pb-14 pt-32 sm:pb-20 sm:pt-40">
-      <div className="pointer-events-none absolute inset-0 bg-grid opacity-60" />
-      <div className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-primary/[0.07] blur-[130px]" />
-      <div className="container relative">
-        <nav
-          aria-label={ui.breadcrumb}
-          className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
-        >
-          <Link href="/" className="transition-colors hover:text-foreground">
-            {ui.home}
-          </Link>
-          <span className="text-border">/</span>
-          <span className="text-primary">{number}</span>
-          <span>{label}</span>
-        </nav>
-        <h1 className="mt-6 max-w-3xl font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl md:text-6xl">
-          <TextBlurIn text={title} />
-        </h1>
-        <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          {description}
-        </p>
-        <p className="mt-8 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground/60">
-          {profile.name} · {profile.location}
-        </p>
+    <header className="relative border-b border-border/60 pb-12 pt-28 sm:pb-16 sm:pt-36">
+      <div className="container">
+        <div className="eyebrow flex items-center justify-between gap-4 border-b border-border/60 pb-4 text-muted-foreground">
+          <nav aria-label={ui.breadcrumb} className="flex items-center gap-2">
+            <Link href="/" className="transition-colors hover:text-foreground">
+              {ui.home}
+            </Link>
+            <span className="text-border">/</span>
+            <span className="text-foreground">{label}</span>
+          </nav>
+          <span className="hidden sm:block">{profile.location}</span>
+        </div>
+
+        <div className="mt-10 grid gap-6 sm:grid-cols-[96px_1fr] sm:gap-10">
+          <span
+            aria-hidden
+            className="font-display text-5xl font-semibold leading-none text-muted-foreground/30 sm:text-7xl"
+          >
+            {number}
+          </span>
+
+          <div>
+            <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-5xl md:text-6xl">
+              <TextBlurIn text={title} />
+            </h1>
+            <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+              {description}
+            </p>
+          </div>
+        </div>
       </div>
     </header>
   );

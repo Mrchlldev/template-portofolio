@@ -31,14 +31,14 @@ export function Skills() {
                   <Card className="group h-full overflow-hidden p-6 transition-colors hover:border-primary/30">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-secondary text-primary transition-colors group-hover:border-primary/30">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-none border border-border bg-secondary text-foreground transition-colors group-hover:border-foreground/40">
                           <Icon className="h-4 w-4" />
                         </span>
                         <h2 className="font-display text-lg font-medium">
                           {group.title}
                         </h2>
                       </div>
-                      <span className="font-mono text-[10px] text-muted-foreground/50">
+                      <span className="text-[10px] tabular-nums text-muted-foreground/50">
                         0{index + 1}
                       </span>
                     </div>
@@ -48,7 +48,7 @@ export function Skills() {
                         <Badge
                           key={item}
                           variant="secondary"
-                          className="rounded-full border border-border/60 bg-secondary/50 font-normal"
+                          className="rounded-none border border-border/60 bg-secondary/50 font-normal"
                         >
                           {item}
                         </Badge>
@@ -62,7 +62,7 @@ export function Skills() {
         </div>
 
         <Reveal delay={140}>
-          <p className="mt-10 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+          <p className="eyebrow mt-10 text-muted-foreground">
             {skills.note}
           </p>
         </Reveal>

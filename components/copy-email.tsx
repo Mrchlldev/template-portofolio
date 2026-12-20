@@ -33,7 +33,7 @@ export function CopyEmail() {
         type="button"
         onClick={copy}
         aria-label={contact.email.copy}
-        className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition hover:border-primary/40 hover:text-primary"
+        className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground transition hover:border-foreground hover:text-foreground"
       >
         {copied ? (
           <Check className="h-3.5 w-3.5" />
@@ -43,7 +43,7 @@ export function CopyEmail() {
       </button>
       <span
         aria-live="polite"
-        className="w-full font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground/60"
+        className="w-full text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/60"
       >
         {copied ? contact.email.copied : contact.email.tap}
       </span>

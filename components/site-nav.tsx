@@ -15,15 +15,7 @@ const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 export function SiteNav() {
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 16);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => {
     setOpen(false);
@@ -41,18 +33,13 @@ export function SiteNav() {
   return (
     <>
       <ScrollProgress />
-      <header className="fixed inset-x-0 top-0 z-50">
-        <div
-          className={cn(
-            "relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 transition-all duration-300 sm:px-8",
-            scrolled ? "py-2.5" : "py-4",
-          )}
-        >
-          <Link href="/" className="group flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card font-display text-sm transition-colors group-hover:border-foreground/50">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+          <Link href="/" className="group flex items-center gap-3">
+            <span className="flex h-8 w-8 items-center justify-center border border-foreground/20 font-display text-xs transition-colors group-hover:border-foreground">
               {profile.initials}
             </span>
-            <span className="font-display text-base font-semibold tracking-tight">
+            <span className="font-display text-sm font-semibold uppercase tracking-[0.14em]">
               {navigation.brand.text}
               <span className="text-muted-foreground">
                 {navigation.brand.accent}
@@ -60,10 +47,7 @@ export function SiteNav() {
             </span>
           </Link>
 
-          <nav
-            aria-label={navigation.aria.primary}
-            className="hidden items-center gap-1 rounded-full border border-border/70 bg-background/70 px-1.5 py-1 backdrop-blur-md md:flex"
-          >
+          <nav aria-label={navigation.aria.primary} className="hidden md:flex">
             {navigation.links.map((link) => {
               const active = pathname === link.href;
               return (
@@ -72,16 +56,19 @@ export function SiteNav() {
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative rounded-full px-4 py-2 text-sm transition-colors",
+                    "relative px-4 py-2 text-[11px] font-medium uppercase tracking-[0.16em] transition-colors",
                     active
                       ? "text-foreground"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
+                  <span className="mr-1.5 text-[9px] text-muted-foreground/60">
+                    {link.index}
+                  </span>
+                  {link.label}
                   {active ? (
-                    <span className="absolute inset-0 rounded-full bg-accent" />
+                    <span className="absolute inset-x-4 bottom-0.5 h-px bg-foreground" />
                   ) : null}
-                  <span className="relative">{link.label}</span>
                 </Link>
               );
             })}
@@ -101,19 +88,23 @@ export function SiteNav() {
               aria-label={open ? navigation.menu.close : navigation.menu.open}
               aria-expanded={open}
               aria-controls="mobile-menu"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-foreground/40 md:hidden"
+              className="flex h-9 w-9 items-center justify-center border border-border text-foreground transition-colors hover:border-foreground md:hidden"
             >
               <span className="relative block h-4 w-4">
                 <Menu
                   className={cn(
                     "absolute inset-0 h-4 w-4 transition-all duration-300",
-                    open ? "rotate-90 scale-50 opacity-0" : "rotate-0 scale-100 opacity-100",
+                    open
+                      ? "rotate-90 scale-50 opacity-0"
+                      : "rotate-0 scale-100 opacity-100",
                   )}
                 />
                 <X
                   className={cn(
                     "absolute inset-0 h-4 w-4 transition-all duration-300",
-                    open ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-50 opacity-0",
+                    open
+                      ? "rotate-0 scale-100 opacity-100"
+                      : "-rotate-90 scale-50 opacity-0",
                   )}
                 />
               </span>
@@ -124,7 +115,7 @@ export function SiteNav() {
         <div
           id="mobile-menu"
           className={cn(
-            "fixed inset-0 z-0 md:hidden",
+            "fixed inset-0 top-16 md:hidden",
             open ? "pointer-events-auto" : "pointer-events-none",
           )}
         >
@@ -132,7 +123,7 @@ export function SiteNav() {
             aria-hidden
             onClick={() => setOpen(false)}
             className={cn(
-              "absolute inset-0 bg-background/70 backdrop-blur-xl transition-opacity duration-500",
+              "absolute inset-0 bg-background/60 backdrop-blur-sm transition-opacity duration-500",
               open ? "opacity-100" : "opacity-0",
             )}
           />
@@ -140,10 +131,10 @@ export function SiteNav() {
           <nav
             aria-label={navigation.aria.mobile}
             className={cn(
-              "absolute inset-x-4 top-[76px] origin-top rounded-3xl border border-border bg-card p-2 shadow-2xl transition-all duration-500",
+              "relative origin-top border-b border-border bg-background transition-all duration-500",
               open
-                ? "visible translate-y-0 scale-100 opacity-100"
-                : "invisible -translate-y-3 scale-[0.97] opacity-0",
+                ? "visible translate-y-0 opacity-100"
+                : "invisible -translate-y-2 opacity-0",
             )}
             style={{ transitionTimingFunction: EASE }}
           >
@@ -153,21 +144,21 @@ export function SiteNav() {
                 href={link.href}
                 onClick={() => setOpen(false)}
                 className={cn(
-                  "group flex items-center justify-between rounded-2xl px-5 py-4 transition-all duration-500 hover:bg-accent",
+                  "group flex items-center justify-between border-b border-border/60 px-5 py-5 transition-all duration-500 hover:bg-accent",
                   open
                     ? "translate-y-0 opacity-100"
                     : "translate-y-2 opacity-0",
                 )}
                 style={{
-                  transitionDelay: open ? `${index * 50 + 120}ms` : "0ms",
+                  transitionDelay: open ? `${index * 50 + 100}ms` : "0ms",
                   transitionTimingFunction: EASE,
                 }}
               >
-                <span className="flex items-center gap-4">
-                  <span className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground">
+                <span className="flex items-baseline gap-4">
+                  <span className="text-[10px] tracking-[0.18em] text-muted-foreground">
                     {link.index}
                   </span>
-                  <span className="font-display text-2xl tracking-tight">
+                  <span className="font-display text-3xl tracking-tight">
                     {link.label}
                   </span>
                 </span>
@@ -177,12 +168,12 @@ export function SiteNav() {
 
             <div
               className={cn(
-                "p-3 transition-all duration-500",
+                "p-5 transition-all duration-500",
                 open ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
               )}
               style={{
                 transitionDelay: open
-                  ? `${navigation.links.length * 50 + 120}ms`
+                  ? `${navigation.links.length * 50 + 100}ms`
                   : "0ms",
                 transitionTimingFunction: EASE,
               }}
