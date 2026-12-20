@@ -13,7 +13,6 @@ export default function ProjectPage() {
   return (
     <>
       <PageHeader
-        number={projects.page.number}
         label={projects.page.label}
         title={projects.page.title}
         description={projects.page.description}

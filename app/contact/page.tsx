@@ -13,7 +13,6 @@ export default function ContactPage() {
   return (
     <>
       <PageHeader
-        number={contact.page.number}
         label={contact.page.label}
         title={contact.page.title}
         description={contact.page.description}

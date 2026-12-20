@@ -33,13 +33,13 @@ export function SiteNav() {
   return (
     <>
       <ScrollProgress />
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-          <Link href="/" className="group flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center border border-foreground/20 font-display text-xs transition-colors group-hover:border-foreground">
+      <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-8">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 rounded-full border border-border/70 bg-background/70 pl-3 pr-2 backdrop-blur-xl">
+          <Link href="/" className="group flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-[11px] font-semibold transition-colors group-hover:border-foreground">
               {profile.initials}
             </span>
-            <span className="font-display text-sm font-semibold uppercase tracking-[0.14em]">
+            <span className="font-display text-sm font-semibold tracking-tight">
               {navigation.brand.text}
               <span className="text-muted-foreground">
                 {navigation.brand.accent}
@@ -47,7 +47,10 @@ export function SiteNav() {
             </span>
           </Link>
 
-          <nav aria-label={navigation.aria.primary} className="hidden md:flex">
+          <nav
+            aria-label={navigation.aria.primary}
+            className="hidden items-center gap-0.5 md:flex"
+          >
             {navigation.links.map((link) => {
               const active = pathname === link.href;
               return (
@@ -56,25 +59,19 @@ export function SiteNav() {
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative px-4 py-2 text-[11px] font-medium uppercase tracking-[0.16em] transition-colors",
+                    "rounded-full px-3.5 py-1.5 text-sm transition-colors",
                     active
-                      ? "text-foreground"
+                      ? "bg-accent text-foreground"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  <span className="mr-1.5 text-[9px] text-muted-foreground/60">
-                    {link.index}
-                  </span>
                   {link.label}
-                  {active ? (
-                    <span className="absolute inset-x-4 bottom-0.5 h-px bg-foreground" />
-                  ) : null}
                 </Link>
               );
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <ThemeToggle />
             <Button asChild size="sm" className="hidden sm:inline-flex">
               <Link href={navigation.cta.href}>
@@ -88,7 +85,7 @@ export function SiteNav() {
               aria-label={open ? navigation.menu.close : navigation.menu.open}
               aria-expanded={open}
               aria-controls="mobile-menu"
-              className="flex h-9 w-9 items-center justify-center border border-border text-foreground transition-colors hover:border-foreground md:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-foreground md:hidden"
             >
               <span className="relative block h-4 w-4">
                 <Menu
@@ -115,7 +112,7 @@ export function SiteNav() {
         <div
           id="mobile-menu"
           className={cn(
-            "fixed inset-0 top-16 md:hidden",
+            "fixed inset-0 top-0 pt-[76px] md:hidden",
             open ? "pointer-events-auto" : "pointer-events-none",
           )}
         >
@@ -131,10 +128,10 @@ export function SiteNav() {
           <nav
             aria-label={navigation.aria.mobile}
             className={cn(
-              "relative origin-top border-b border-border bg-background transition-all duration-500",
+              "relative mx-4 origin-top rounded-3xl border border-border bg-card p-2 transition-all duration-500",
               open
-                ? "visible translate-y-0 opacity-100"
-                : "invisible -translate-y-2 opacity-0",
+                ? "visible translate-y-0 scale-100 opacity-100"
+                : "invisible -translate-y-2 scale-[0.98] opacity-0",
             )}
             style={{ transitionTimingFunction: EASE }}
           >
@@ -144,7 +141,7 @@ export function SiteNav() {
                 href={link.href}
                 onClick={() => setOpen(false)}
                 className={cn(
-                  "group flex items-center justify-between border-b border-border/60 px-5 py-5 transition-all duration-500 hover:bg-accent",
+                  "flex items-center justify-between rounded-2xl px-5 py-4 font-display text-2xl tracking-tight transition-all duration-500 hover:bg-accent",
                   open
                     ? "translate-y-0 opacity-100"
                     : "translate-y-2 opacity-0",
@@ -154,21 +151,14 @@ export function SiteNav() {
                   transitionTimingFunction: EASE,
                 }}
               >
-                <span className="flex items-baseline gap-4">
-                  <span className="text-[10px] tracking-[0.18em] text-muted-foreground">
-                    {link.index}
-                  </span>
-                  <span className="font-display text-3xl tracking-tight">
-                    {link.label}
-                  </span>
-                </span>
-                <ArrowUpRight className="h-4 w-4 text-muted-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                {link.label}
+                <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
               </Link>
             ))}
 
             <div
               className={cn(
-                "p-5 transition-all duration-500",
+                "p-3 transition-all duration-500",
                 open ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
               )}
               style={{

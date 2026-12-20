@@ -13,7 +13,6 @@ export default function AboutPage() {
   return (
     <>
       <PageHeader
-        number={about.page.number}
         label={about.page.label}
         title={about.page.title}
         description={about.page.description}

@@ -7,58 +7,53 @@ import { contact, profile } from "@/lib/settings";
 
 export function Contact() {
   return (
-    <section className="relative overflow-hidden py-20 sm:py-28">
-      <div className="container relative">
-        <div className="grid gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
-          <Reveal>
-            <div className="rounded-none border border-border bg-card/50 p-5">
-              <div className="eyebrow text-muted-foreground">
-                {contact.availability.label}
-              </div>
-              <div className="mt-2 flex items-center gap-2 text-sm">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping bg-foreground opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 bg-foreground" />
-                </span>
-                {profile.availability}
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {contact.availability.response}
-              </p>
+    <div className="container pb-24 pt-2">
+      <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+        <Reveal>
+          <div>
+            <div className="flex items-center gap-2 text-sm">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-foreground opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-foreground" />
+              </span>
+              {profile.availability}
             </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {contact.availability.response}
+            </p>
 
             <div className="mt-8">
               <CopyEmail />
             </div>
 
-            <div className="mt-10 grid grid-cols-2 gap-3 sm:max-w-md">
+            <div className="mt-8 grid grid-cols-2 gap-2">
               {contact.socials.map((social) => (
                 <a
                   key={social.label}
                   href={social.href}
                   target={social.href.startsWith("http") ? "_blank" : undefined}
                   rel="noreferrer"
-                  className="group flex items-center justify-between rounded-none border border-border bg-card/50 px-4 py-3 transition-colors hover:border-foreground/30"
+                  className="group flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 transition-colors hover:border-foreground/30"
                 >
                   <span className="min-w-0">
                     <span className="block text-sm">{social.label}</span>
-                    <span className="block truncate text-[10px] tracking-wide text-muted-foreground">
+                    <span className="block truncate text-xs text-muted-foreground">
                       {social.handle}
                     </span>
                   </span>
-                  <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:text-primary" />
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:text-foreground" />
                 </a>
               ))}
             </div>
-          </Reveal>
+          </div>
+        </Reveal>
 
-          <Reveal delay={120}>
-            <div className="rounded-none border border-border bg-card p-6 sm:p-8">
-              <ContactForm />
-            </div>
-          </Reveal>
-        </div>
+        <Reveal delay={120}>
+          <div className="rounded-3xl border border-border/70 bg-card p-6 sm:p-8">
+            <ContactForm />
+          </div>
+        </Reveal>
       </div>
-    </section>
+    </div>
   );
 }

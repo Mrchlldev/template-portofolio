@@ -61,10 +61,9 @@ Meta tags are the one exception: edit them directly in `app/layout.tsx`
 
 ## Design and motion
 
-- The layout follows a Swiss editorial direction: a visible 12-column hairline
-  grid, left-aligned type, folio numerals, sharp corners and rules instead of
-  shadows. Monochrome only, with Plus Jakarta Sans for the interface and
-  JetBrains Mono reserved for code.
+- The layout is a soft monochrome editorial system: oversized sans type,
+  rounded surfaces, generous whitespace and hairline borders, with Plus Jakarta
+  Sans for the interface and JetBrains Mono reserved for code.
 - Theme tokens and every animation keyframe live in
   `app/globals.css`; `tailwind.config.ts` maps the tokens to Tailwind classes.
 - Light and dark themes are CSS variables. The switch uses the View Transitions

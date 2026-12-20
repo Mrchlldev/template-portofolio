@@ -84,37 +84,28 @@ export function Preloader() {
       className="preloader fixed inset-0 z-[100] bg-background"
     >
       <div
-        className={`container grid h-full grid-rows-[auto_1fr_auto] py-6 transition-all duration-500 ${
-          exiting ? "-translate-y-3 opacity-0" : "translate-y-0 opacity-100"
+        className={`flex h-full flex-col items-center justify-center transition-all duration-700 ${
+          exiting ? "scale-[1.02] opacity-0" : "scale-100 opacity-100"
         }`}
       >
-        <div className="eyebrow flex items-center justify-between border-b border-border/60 pb-3 text-muted-foreground">
-          <span>{profile.initials} / Portfolio</span>
-          <span className="tabular-nums">
-            {String(progress).padStart(3, "0")}
-          </span>
-        </div>
+        <span className="eyebrow text-muted-foreground">
+          {profile.initials} / Portfolio
+        </span>
 
-        <div className="flex items-end pb-8">
-          <div className="overflow-hidden">
-            <div className="font-display text-[clamp(3rem,14vw,10rem)] font-semibold leading-[0.82] tracking-[-0.06em]">
-              {profile.firstName}
-            </div>
-          </div>
-        </div>
+        <span className="mt-4 font-display text-[clamp(4.5rem,22vw,13rem)] font-semibold leading-none tracking-[-0.06em] tabular-nums">
+          {String(progress).padStart(3, "0")}
+        </span>
 
-        <div>
-          <div className="eyebrow mb-3 flex items-center justify-between text-muted-foreground">
-            <span>{profile.role}</span>
-            <span>{profile.location}</span>
-          </div>
-          <div className="h-px w-full bg-border">
-            <div
-              className="h-full bg-foreground transition-[width] duration-200 ease-out"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-        </div>
+        <span className="mt-3 text-sm text-muted-foreground">
+          {profile.firstName} · {profile.role}
+        </span>
+
+        <span className="mt-10 block h-px w-44 overflow-hidden bg-border">
+          <span
+            className="block h-full bg-foreground transition-[width] duration-200 ease-out"
+            style={{ width: `${progress}%` }}
+          />
+        </span>
       </div>
     </div>
   );

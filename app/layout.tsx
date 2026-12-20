@@ -101,19 +101,6 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <ParticleField />
-          <div
-            aria-hidden
-            className="pointer-events-none fixed inset-0 z-[1] hidden md:block"
-          >
-            <div className="container grid h-full grid-cols-12 border-r border-foreground/[0.045]">
-              {Array.from({ length: 12 }).map((_, index) => (
-                <div
-                  key={index}
-                  className="border-l border-foreground/[0.045]"
-                />
-              ))}
-            </div>
-          </div>
           <div className="relative z-10">
             <a
               href="#main"

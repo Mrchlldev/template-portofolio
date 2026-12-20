@@ -13,7 +13,6 @@ export default function SkillPage() {
   return (
     <>
       <PageHeader
-        number={skills.page.number}
         label={skills.page.label}
         title={skills.page.title}
         description={skills.page.description}

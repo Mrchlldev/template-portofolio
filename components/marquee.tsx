@@ -14,10 +14,10 @@ export function Marquee() {
               {home.marquee.map((item) => (
                 <div
                   key={`${copy}-${item}`}
-                  className="flex items-center gap-6 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground"
+                  className="flex items-center gap-6 whitespace-nowrap text-[13px] font-medium lowercase tracking-wide text-muted-foreground"
                 >
                   <span>{item}</span>
-                  <span className="text-border">/</span>
+                  <span className="text-border">·</span>
                 </div>
               ))}
             </div>

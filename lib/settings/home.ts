@@ -1,11 +1,9 @@
 import { profile } from "@/lib/settings/profile";
 
 export type Teaser = {
-  number: string;
   title: string;
   text: string;
   href: string;
-  cta: string;
 };
 
 /** Landing page copy: hero, marquee and the four section teasers. */
@@ -30,39 +28,35 @@ export const home = {
     "Motion",
   ],
   teasers: {
-    label: "Index",
     title: "Four ways in.",
     description:
       "Short on time? Each page is one idea: who I am, what I use, what I built, how to reach me.",
     items: [
       {
-        number: "01",
         title: "About",
         text: "View information about Marcel.",
         href: "/about",
-        cta: "Open page",
       },
       {
-        number: "02",
         title: "Skill",
         text: "See the tools and stacks Marcel works with.",
         href: "/skill",
-        cta: "Open page",
       },
       {
-        number: "03",
         title: "Project",
         text: "Browse the things Marcel has shipped.",
         href: "/project",
-        cta: "Open page",
       },
       {
-        number: "04",
         title: "Contact",
         text: "Start a project or just say hello.",
         href: "/contact",
-        cta: "Open page",
       },
     ] as Teaser[],
+  },
+  closing: {
+    title: "Have an idea? Let's make it real.",
+    text: "I'm open to freelance projects, product teams and the occasional strange experimental build.",
+    cta: { label: "Start a conversation", href: "/contact" },
   },
 };
